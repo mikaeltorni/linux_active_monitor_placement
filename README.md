@@ -1,9 +1,27 @@
-# Active Monitor Placement
+# Active Monitor Placement — GNOME multi-monitor window placement
 
-Active Monitor Placement is a GNOME Shell extension that moves newly opened
-windows to the monitor where the pointer was when they opened. It leaves
-windows with explicit app-monitor rules in place. The repository also ships an
-X11 helper for moving an existing window to the monitor under the pointer.
+Active Monitor Placement is a GNOME multi-monitor window placement extension for users who
+want new windows to open on the display under the pointer.
+
+[![Last commit: 2026-11-07](docs/badges/last-commit.svg)](https://github.com/mikaeltorni/linux_active_monitor_placement/commits/feat/linux_active_monitor_placement_standalone-placement) [![Commits in 30 days: 2 as of 2026-11-25](docs/badges/commit-activity.svg)](https://github.com/mikaeltorni/linux_active_monitor_placement/graphs/commit-activity) [![Open issues: 0 as of 2026-11-25](docs/badges/issues.svg)](https://github.com/mikaeltorni/linux_active_monitor_placement/issues)
+
+Activity snapshot from GitHub’s default branch on 2026-11-25.
+
+[Installation](#install) · [Verification](#verify) · [MIT license](LICENSE.md)
+
+## Quick start
+
+Run as the desktop user with GNOME Shell, Bash, Python 3, and the GNOME settings tools.
+
+```bash
+bash install.sh --list-components
+bash install.sh --select active_monitor_placement
+bash install.sh --detect
+```
+
+The Ubuntu 24.04.5 GNOME 46 X11 workstation VM detected the installed extension and confirmed it was active.
+
+Window rules with an explicit monitor take precedence. The X11 helper moves an existing window to the monitor under the pointer.
 
 ## Install
 
