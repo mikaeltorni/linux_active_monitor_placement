@@ -3,11 +3,13 @@
 Active Monitor Placement is a GNOME multi-monitor window placement extension for users who
 want new windows to open on the display under the pointer.
 
-[![Last commit: 2026-11-07](docs/badges/last-commit.svg)](https://github.com/mikaeltorni/linux_active_monitor_placement/commits/feat/linux_active_monitor_placement_standalone-placement) [![Commits in 30 days: 2 as of 2026-11-25](docs/badges/commit-activity.svg)](https://github.com/mikaeltorni/linux_active_monitor_placement/graphs/commit-activity) [![Open issues: 0 as of 2026-11-25](docs/badges/issues.svg)](https://github.com/mikaeltorni/linux_active_monitor_placement/issues)
-
-Activity snapshot from GitHub’s default branch on 2026-11-25.
+[![Last commit](https://img.shields.io/github/last-commit/mikaeltorni/linux_active_monitor_placement)](https://github.com/mikaeltorni/linux_active_monitor_placement/commits/feat/linux_active_monitor_placement_standalone-placement)
+[![Commit activity](https://img.shields.io/github/commit-activity/m/mikaeltorni/linux_active_monitor_placement)](https://github.com/mikaeltorni/linux_active_monitor_placement/graphs/commit-activity)
+[![Issues](https://img.shields.io/github/issues/mikaeltorni/linux_active_monitor_placement)](https://github.com/mikaeltorni/linux_active_monitor_placement/issues)
 
 [Installation](#install) · [Verification](#verify) · [MIT license](LICENSE.md)
+
+[Linux Workspaces Setup](https://github.com/mikaeltorni/linux_workspaces_setup) manages explicit app-to-monitor rules. [Linux Monitor & Window Hotkeys](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) moves an existing window using shortcuts.
 
 ## Quick start
 
@@ -65,3 +67,25 @@ ACTIVE_MONITOR_POLICY_JS="$PWD/extension/placementPolicy.js" \
 ```
 
 [MIT license](LICENSE.md) · [Disclaimer](DISCLAIMER.md) · [Provenance](PROVENANCE.md)
+
+## GNOME multi-monitor window placement FAQ
+
+### Which monitor gets a newly opened window?
+
+The extension considers the monitor under the pointer when the window opens. Existing explicit app-to-monitor rules take precedence.
+
+### Can I move an existing window with the same installer?
+
+Yes. The installer deploys `~/.local/bin/pin-window-to-active-monitor.sh` for X11. Omit the ID to use the focused window.
+
+### What do I need for the X11 helper?
+
+The helper uses `xdotool` and `xrandr` in an X11 session. The GNOME Shell extension handles new-window placement separately.
+
+### How do I check that the extension files were installed?
+
+Run `bash install.sh --detect` from the checkout. It reports the status of the `active_monitor_placement` component.
+
+### What does uninstall remove?
+
+Run `bash install.sh --uninstall active_monitor_placement` to disable and remove the extension and its installed helper. This is the reverse of the selected component’s deployment.
