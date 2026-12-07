@@ -1,5 +1,7 @@
 # Active Monitor Placement — GNOME multi-monitor window placement
 
+This repository is part of [Mt_stack](https://github.com/mikaeltorni/mt_stack), a collection of independent Linux setup projects.
+
 Active Monitor Placement is a GNOME multi-monitor window placement extension for users who
 want new windows to open on the display under the pointer.
 
