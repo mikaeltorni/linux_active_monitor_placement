@@ -17,8 +17,17 @@ want new windows to open on the display under the pointer.
 
 Run as the desktop user with GNOME Shell, Bash, Python 3, and the GNOME settings tools.
 
+Clone the repository and list its installer components:
+
 ```bash
+git clone https://github.com/mikaeltorni/linux_active_monitor_placement.git
+cd linux_active_monitor_placement
 bash install.sh --list-components
+```
+
+Install the extension for the current desktop user and check the result:
+
+```bash
 bash install.sh --select active_monitor_placement
 bash install.sh --detect
 ```
