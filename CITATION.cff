@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it using the metadata below.
+title: Active Monitor Placement
+type: software
+authors:
+- given-names: Mikael
+  family-names: Törni
+repository-code: https://github.com/mikaeltorni/linux_active_monitor_placement
+abstract: Active Monitor Placement is a GNOME multi-monitor window placement extension
+  for users who want new windows to open on the display under the pointer.
+license: MIT
+keywords:
+- gnome-shell-extension
+- multi-monitor
+- window-placement
