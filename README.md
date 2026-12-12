@@ -36,6 +36,25 @@ The Ubuntu 24.04.5 GNOME 46 X11 workstation VM detected the installed extension 
 
 Window rules with an explicit monitor take precedence. The X11 helper moves an existing window to the monitor under the pointer.
 
+## How placement works
+
+On `window-created`, the extension re-checks the new window at fixed delays
+(150, 400, 900, 1600 ms) and moves it to the monitor under the pointer once
+the placement settles. Skip-taskbar (utility) windows are never moved, and
+apps with an explicit monitor pin in `~/.config/app-rules/user-rules.json`
+(owned by `linux_workspaces_setup`; built-in exclusions include SmartGit,
+GitKraken, MonkeyType, and Chrome PWAs) keep their pinned monitor. The
+extension has **no gsettings schema of its own** — there are no extension
+keys to configure, and it registers **no keyboard shortcuts**; the only
+system key it touches is appending its UUID to `org.gnome.shell
+enabled-extensions` (removed again on uninstall).
+
+The X11 helper `~/.local/bin/pin-window-to-active-monitor.sh [WINDOW_ID]` uses
+`xdotool` and `xrandr`: with an ID it pins that window, without one the
+focused window; it clamps to the monitor work area, preserves the relative
+position inside the monitor, and exits 0 as a silent no-op on Wayland or when
+the tools are missing.
+
 ## Install
 
 Run `bash install.sh` from this checkout as the desktop user. The installer
@@ -59,9 +78,14 @@ GNOME may need to pick up the new extension at the next session start.
 
 Use `--config NAME` with a selection preset supplied to the shared installer.
 The component has no nested configuration screen. The shared installer also
-accepts `--auth`; the default installation requires no authenticated downloads.
-For framework development, set `ISC_COMPONENT_LIB_DIR` or `ISC_FUNCTIONS_DIR`
-to a compatible checkout.
+accepts `--auth`, `--list-configurable-components`,
+`--list-select-configure-components`, `--list-component-config-values`, and
+`--configure-component ID` (empty/advanced listings for this atomic owner);
+the `--flag=value` forms are equivalent. The default installation requires no
+authenticated downloads. Installer environment overrides:
+`TARGET_USER` / `TARGET_HOME_OVERRIDE` select the target account and home;
+`ISC_COMPONENT_LIB_DIR` / `ISC_FUNCTIONS_DIR` point at a framework checkout for
+development; `ACTIVE_MONITOR_POLICY_JS` is used only by the Node policy tests.
 
 The installed `~/.local/bin/pin-window-to-active-monitor.sh [WINDOW_ID]` helper
 uses `xdotool` and `xrandr` on X11. Without an ID it uses the focused window.
