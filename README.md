@@ -55,6 +55,11 @@ focused window; it clamps to the monitor work area, preserves the relative
 position inside the monitor, and exits 0 as a silent no-op on Wayland or when
 the tools are missing.
 
+## Requirements
+
+- **Tested on:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on X11 — the workstation VM used for verification.
+- GNOME Shell 45–50 (extension `metadata.json`); the window-placement helper uses `xdotool` and `xrandr` on X11 and is a silent no-op on Wayland
+
 ## Install
 
 Run `bash install.sh` from this checkout as the desktop user. The installer
