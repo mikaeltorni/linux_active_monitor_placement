@@ -24,7 +24,9 @@
 //   - resolveActiveMonitor: clamp pointer/current monitor index.
 //   - resolveWindowMonitor: read window monitor without treating -1 as usable.
 //   - applyPlacement: run policy and move when needed (uses frozen target);
-//     returns moved|settled|pending so already-on-active stops rechecks.
+//     returns moved|settled|pending so already-on-active stops rechecks. Its
+//     gates are the named helpers isLastRecheck/logPlacementSkip/gateMoveSafety/
+//     gateWindowMonitor/gateActiveMonitor/handleNoMove/gateMoveTarget.
 //   - hasExplicitMonitorRule: honor app-rules' per-application monitor pins.
 //   - ActiveMonitorPlacementExtension: window-created + delayed recheck wiring.
 //
@@ -273,6 +275,125 @@ function resolveWindowMonitor(win) {
 }
 
 /**
+ * Check whether a phase label is the final scheduled recheck.
+ *
+ * @param {string} phase - Log label for which recheck fired (e.g. "delay-350").
+ * @returns {boolean} true when phase is the last recheck delay label.
+ */
+function isLastRecheck(phase) {
+  return phase === `delay-${RECHECK_DELAYS_MS[RECHECK_DELAYS_MS.length - 1]}`;
+}
+
+/**
+ * Log a skip decision for a recheck phase.
+ *
+ * @param {string} phase - Log label for which recheck fired.
+ * @param {string} reason - Why the window was skipped this phase.
+ * @returns {void}
+ */
+function logPlacementSkip(phase, reason) {
+  console.log(`[active-monitor-placement] skip (${phase}): ${reason}`);
+}
+
+/**
+ * Gate the mapped+valid-monitor move-safety check; logs on the last recheck.
+ *
+ * @param {Meta.Window} win - Candidate window.
+ * @param {string} phase - Log label for which recheck fired.
+ * @returns {boolean} true when calling Mutter move APIs on win is safe.
+ */
+function gateMoveSafety(win, phase) {
+  if (isWindowMoveSafe(win)) {
+    return true;
+  }
+  // Last recheck: surface that we never got a move-safe window (mapping race).
+  if (isLastRecheck(phase)) {
+    logPlacementSkip(phase, 'not-move-safe');
+  }
+  return false;
+}
+
+/**
+ * Gate the window's current monitor index; logs unassigned windows on the last
+ * recheck only.
+ *
+ * @param {number} windowMonitor - Monitor index resolveWindowMonitor reported.
+ * @param {number} monitorCount - Number of connected monitors.
+ * @param {string} phase - Log label for which recheck fired.
+ * @returns {boolean} true when windowMonitor is a usable monitor index.
+ */
+function gateWindowMonitor(windowMonitor, monitorCount, phase) {
+  // Hard gate: never pass an unassigned window into move_to_monitor.
+  if (windowMonitor >= 0 && windowMonitor < monitorCount) {
+    return true;
+  }
+  if (isLastRecheck(phase)) {
+    logPlacementSkip(phase, 'unassigned-monitor');
+  }
+  return false;
+}
+
+/**
+ * Gate the frozen active-monitor target against the monitor count; always logs.
+ *
+ * @param {number} activeMonitor - Frozen per-open target monitor index.
+ * @param {number} monitorCount - Number of connected monitors.
+ * @param {string} phase - Log label for which recheck fired.
+ * @returns {boolean} true when activeMonitor is a usable monitor index.
+ */
+function gateActiveMonitor(activeMonitor, monitorCount, phase) {
+  if (
+    Number.isFinite(activeMonitor) &&
+    activeMonitor >= 0 &&
+    activeMonitor < monitorCount
+  ) {
+    return true;
+  }
+  logPlacementSkip(phase, 'invalid-active-monitor');
+  return false;
+}
+
+/**
+ * Handle a policy decision that says do not move.
+ *
+ * @param {object} decision - decideActiveMonitorPlacement result.
+ * @param {string} phase - Log label for which recheck fired.
+ * @returns {'settled'|'pending'}
+ *   settled: already on the frozen target — stop rechecks so external primary
+ *   placement can stick; pending: try again on a later delay.
+ */
+function handleNoMove(decision, phase) {
+  // Terminal when already on the frozen target: stop rechecks so multi/split
+  // place_on_primary can move to primary without a later recheck undoing it.
+  if (shouldStopPlacementRechecks(decision)) {
+    return 'settled';
+  }
+  // Quiet for skip-taskbar / still-unassigned.
+  if (
+    decision.reason !== 'skip-taskbar' &&
+    decision.reason !== 'unassigned-monitor'
+  ) {
+    logPlacementSkip(phase, decision.reason);
+  }
+  return 'pending';
+}
+
+/**
+ * Gate the policy's move target against the monitor count; always logs refusals.
+ *
+ * @param {number} target - decision.targetMonitor as a number.
+ * @param {number} monitorCount - Number of connected monitors.
+ * @returns {boolean} true when target is a usable monitor index.
+ */
+function gateMoveTarget(target, monitorCount) {
+  if (Number.isFinite(target) && target >= 0 && target < monitorCount) {
+    return true;
+  }
+  console.log(`[active-monitor-placement] refuse move with invalid target ${target}`);
+  return false;
+}
+
+/**
  * Apply pure placement policy and move the window when it landed elsewhere.
  *
  * @param {Meta.Window} win - Candidate window.
@@ -284,11 +405,7 @@ function resolveWindowMonitor(win) {
  *   pending: try again on a later delay.
  */
 function applyPlacement(win, phase, frozenActiveMonitor) {
-  if (!isWindowMoveSafe(win)) {
-    // Last recheck: surface that we never got a move-safe window (mapping race).
-    if (phase === `delay-${RECHECK_DELAYS_MS[RECHECK_DELAYS_MS.length - 1]}`) {
-      console.log(`[active-monitor-placement] skip (${phase}): not-move-safe`);
-    }
+  if (!gateMoveSafety(win, phase)) {
     return 'pending';
   }
 
@@ -302,19 +419,10 @@ function applyPlacement(win, phase, frozenActiveMonitor) {
   const windowMonitor = resolveWindowMonitor(win);
   const skipTaskbar = isSkipTaskbar(win);
 
-  // Second hard gate: never pass an unassigned window into move_to_monitor.
-  if (windowMonitor < 0 || windowMonitor >= monitorCount) {
-    if (phase === `delay-${RECHECK_DELAYS_MS[RECHECK_DELAYS_MS.length - 1]}`) {
-      console.log(`[active-monitor-placement] skip (${phase}): unassigned-monitor`);
-    }
+  if (!gateWindowMonitor(windowMonitor, monitorCount, phase)) {
     return 'pending';
   }
-  if (
-    !Number.isFinite(activeMonitor) ||
-    activeMonitor < 0 ||
-    activeMonitor >= monitorCount
-  ) {
-    console.log(`[active-monitor-placement] skip (${phase}): invalid-active-monitor`);
+  if (!gateActiveMonitor(activeMonitor, monitorCount, phase)) {
     return 'pending';
   }
 
@@ -326,24 +434,11 @@ function applyPlacement(win, phase, frozenActiveMonitor) {
   });
 
   if (!decision.shouldMove) {
-    // Terminal when already on the frozen target: stop rechecks so multi/split
-    // place_on_primary can move to primary without a later recheck undoing it.
-    if (shouldStopPlacementRechecks(decision)) {
-      return 'settled';
-    }
-    // Quiet for skip-taskbar / still-unassigned.
-    if (
-      decision.reason !== 'skip-taskbar' &&
-      decision.reason !== 'unassigned-monitor'
-    ) {
-      console.log(`[active-monitor-placement] skip (${phase}): ${decision.reason}`);
-    }
-    return 'pending';
+    return handleNoMove(decision, phase);
   }
 
   const target = Number(decision.targetMonitor);
-  if (!Number.isFinite(target) || target < 0 || target >= monitorCount) {
-    console.log(`[active-monitor-placement] refuse move with invalid target ${target}`);
+  if (!gateMoveTarget(target, monitorCount)) {
     return 'pending';
   }
   const targetIndex = Math.trunc(target);
