@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import process from 'node:process';
 
-const policyPath = process.env.ACTIVE_MONITOR_POLICY_JS;
+const policyPath = process.env.AMP_POLICY_JS;
 if (!policyPath) {
   console.error('MISSING_POLICY_PATH');
   process.exit(2);
