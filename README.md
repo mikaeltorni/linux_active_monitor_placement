@@ -90,7 +90,7 @@ the `--flag=value` forms are equivalent. The default installation requires no
 authenticated downloads. Installer environment overrides:
 `TARGET_USER` / `TARGET_HOME_OVERRIDE` select the target account and home;
 `ISC_COMPONENT_LIB_DIR` / `ISC_FUNCTIONS_DIR` point at a framework checkout for
-development; `ACTIVE_MONITOR_POLICY_JS` is used only by the Node policy tests.
+development; `AMP_POLICY_JS` is used only by the Node policy tests.
 
 The installed `~/.local/bin/pin-window-to-active-monitor.sh [WINDOW_ID]` helper
 uses `xdotool` and `xrandr` on X11. Without an ID it uses the focused window.
@@ -102,9 +102,27 @@ check setup and cancellation with an isolated home. Run the placement-policy
 tests with Node.js.
 
 ```bash
-ACTIVE_MONITOR_POLICY_JS="$PWD/extension/placementPolicy.js" \
+AMP_POLICY_JS="$PWD/extension/placementPolicy.js" \
   node --experimental-default-type=module tests/test_placement_policy.mjs
 ```
+
+## Environment variables
+
+Environment variables owned by this repository (all prefixed `AMP_`):
+
+| Variable | Default | Where read | Meaning |
+| --- | --- | --- | --- |
+| `AMP_POLICY_JS` | unset | `tests/test_placement_policy.mjs` (`process.env.AMP_POLICY_JS`) | Path to `extension/placementPolicy.js`; used only by the Node placement-policy tests. |
+
+The installer does not write any of these into the user's system (no shell rc
+files, `/etc/environment`, or systemd `Environment=` lines), so there is
+nothing to overwrite on the target system. `TARGET_USER`,
+`TARGET_HOME_OVERRIDE`, `ISC_FUNCTIONS_DIR`, `ISC_COMPONENT_LIB_DIR` and the
+other `ISC_*` variables are shared installer-framework knobs owned by
+`linux_installation_scripts_functions` / the stack convention, not by this
+repository, and are intentionally left unchanged. Test-only fixtures
+(`AMP_SETTINGS`, `AMP_EFFECTS` in `tests/test_standalone.sh`) are prefixed for
+the same reason.
 
 [MIT license](LICENSE.md) · [Disclaimer](DISCLAIMER.md) · [Provenance](PROVENANCE.md)
 
