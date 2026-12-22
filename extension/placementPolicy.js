@@ -5,9 +5,23 @@
 // module directly, and extension.js applies the same decision at runtime.
 //
 // Components:
+//   - isMonitorIndex: the one rule for a usable monitor index.
 //   - freezeTargetMonitor: stable target for one open across delayed rechecks.
 //   - decideActiveMonitorPlacement: pure move / no-move policy for new windows.
 //   - shouldStopPlacementRechecks: terminal open when already on frozen target.
+
+/**
+ * Decide whether a value is the zero-based index of a connected monitor.
+ *
+ * Parameters: index - candidate monitor index; monitorCount - connected monitors.
+ * Returns: true when Mutter may be given this index.
+ */
+export function isMonitorIndex(index, monitorCount) {
+  console.debug('isMonitorIndex parameters', { index, monitorCount });
+  const result = Number.isInteger(index) && index >= 0 && index < monitorCount;
+  console.debug(result);
+  return result;
+}
 
 /**
  * Freeze the target monitor for one window-open across delayed rechecks.
@@ -30,12 +44,12 @@ export function freezeTargetMonitor(snapshot, candidate, monitorCount) {
   }
 
   const snap = Number(snapshot);
-  if (Number.isFinite(snap) && Number.isInteger(snap) && snap >= 0 && snap < count) {
+  if (isMonitorIndex(snap, count)) {
     return snap;
   }
 
   const cand = Number(candidate);
-  if (Number.isFinite(cand) && Number.isInteger(cand) && cand >= 0 && cand < count) {
+  if (isMonitorIndex(cand, count)) {
     return cand;
   }
 
@@ -78,20 +92,11 @@ export function decideActiveMonitorPlacement(input) {
     return { shouldMove: false, targetMonitor: null, reason: 'no-monitors' };
   }
 
-  if (
-    !Number.isFinite(activeMonitor) ||
-    !Number.isInteger(activeMonitor) ||
-    activeMonitor < 0 ||
-    activeMonitor >= monitorCount
-  ) {
+  if (!isMonitorIndex(activeMonitor, monitorCount)) {
     return { shouldMove: false, targetMonitor: null, reason: 'invalid-active-monitor' };
   }
 
-  const windowOnValidMonitor =
-    Number.isFinite(windowMonitor) &&
-    Number.isInteger(windowMonitor) &&
-    windowMonitor >= 0 &&
-    windowMonitor < monitorCount;
+  const windowOnValidMonitor = isMonitorIndex(windowMonitor, monitorCount);
 
   // Unassigned / not-yet-placed windows must not be moved: Mutter can SIGSEGV
   // the Shell if move_to_monitor runs before the window has a real monitor.
