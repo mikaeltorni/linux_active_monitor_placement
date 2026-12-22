@@ -43,6 +43,7 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import {
   decideActiveMonitorPlacement,
   freezeTargetMonitor,
+  isMonitorIndex,
   shouldStopPlacementRechecks,
 } from './placementPolicy.js';
 
@@ -194,6 +195,21 @@ function isWindowMoveSafe(win) {
 }
 
 /**
+ * Read how many monitors the display reports.
+ *
+ * Parameters: display - Mutter display, or a compatible test double.
+ * Returns: the connected monitor count, or 0 when the API is unavailable.
+ */
+function connectedMonitorCount(display) {
+  console.debug('connectedMonitorCount parameters', String(display));
+  const result = typeof display.get_n_monitors === 'function'
+    ? display.get_n_monitors()
+    : 0;
+  console.debug(result);
+  return result;
+}
+
+/**
  * Resolve the active (pointer) monitor index, clamped to a valid range.
  *
  * Uses global pointer coordinates first so a newly focused window that landed
@@ -204,9 +220,7 @@ function isWindowMoveSafe(win) {
  * @returns {number} Zero-based monitor index, or -1 when none are available.
  */
 function resolveActiveMonitor(display) {
-  const monitorCount = typeof display.get_n_monitors === 'function'
-    ? display.get_n_monitors()
-    : 0;
+  const monitorCount = connectedMonitorCount(display);
   if (monitorCount <= 0) {
     return -1;
   }
@@ -324,7 +338,7 @@ function gateMoveSafety(win, phase) {
  */
 function gateWindowMonitor(windowMonitor, monitorCount, phase) {
   // Hard gate: never pass an unassigned window into move_to_monitor.
-  if (windowMonitor >= 0 && windowMonitor < monitorCount) {
+  if (isMonitorIndex(windowMonitor, monitorCount)) {
     return true;
   }
   if (isLastRecheck(phase)) {
@@ -342,11 +356,7 @@ function gateWindowMonitor(windowMonitor, monitorCount, phase) {
  * @returns {boolean} true when activeMonitor is a usable monitor index.
  */
 function gateActiveMonitor(activeMonitor, monitorCount, phase) {
-  if (
-    Number.isFinite(activeMonitor) &&
-    activeMonitor >= 0 &&
-    activeMonitor < monitorCount
-  ) {
+  if (isMonitorIndex(activeMonitor, monitorCount)) {
     return true;
   }
   logPlacementSkip(phase, 'invalid-active-monitor');
@@ -386,7 +396,7 @@ function handleNoMove(decision, phase) {
  * @returns {boolean} true when target is a usable monitor index.
  */
 function gateMoveTarget(target, monitorCount) {
-  if (Number.isFinite(target) && target >= 0 && target < monitorCount) {
+  if (isMonitorIndex(target, monitorCount)) {
     return true;
   }
   console.log(`[active-monitor-placement] refuse move with invalid target ${target}`);
@@ -410,9 +420,7 @@ function applyPlacement(win, phase, frozenActiveMonitor) {
   }
 
   const display = global.display;
-  const monitorCount = typeof display.get_n_monitors === 'function'
-    ? display.get_n_monitors()
-    : 0;
+  const monitorCount = connectedMonitorCount(display);
   // Never re-resolve the live pointer here: use the per-open frozen target so
   // delayed rechecks cannot thrash across monitors when focus/pointer moves.
   const activeMonitor = Number(frozenActiveMonitor);
@@ -527,9 +535,7 @@ export default class ActiveMonitorPlacementExtension extends Extension {
             return GLib.SOURCE_REMOVE;
           }
           const display = global.display;
-          const monitorCount = typeof display.get_n_monitors === 'function'
-            ? display.get_n_monitors()
-            : 0;
+          const monitorCount = connectedMonitorCount(display);
           // Fill frozen target only while still invalid; never re-chase pointer.
           const previousFrozen = frozenTarget;
           frozenTarget = freezeTargetMonitor(
