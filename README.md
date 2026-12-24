@@ -70,7 +70,15 @@ The installer deploys the extension and enables its UUID
 | `bash install.sh --export-selection` | Print the resolved selection as JSON. |
 | `bash install.sh --help` | List shared installer flags, including configuration and advanced discovery. |
 
-Use `--config NAME` with a selection preset supplied to the shared installer.
+The installer changes only these things, all in your own account, so it needs no `sudo`:
+
+- The extension in `~/.local/share/gnome-shell/extensions/active-monitor-placement@local/`.
+- The command `~/.local/bin/pin-window-to-active-monitor.sh`.
+- GNOME's list of enabled extensions.
+
+Uninstalling reverses all three. It does not delete the cloned folder.
+
+Use `--config NAME` with a selection file you have saved in `installation_configs/`.
 The component has no nested configuration screen. The shared installer also
 accepts `--auth`, `--list-configurable-components`,
 `--list-select-configure-components`, `--list-component-config-values`, and
@@ -95,7 +103,16 @@ The X11 helper `~/.local/bin/pin-window-to-active-monitor.sh [WINDOW_ID]` uses
 `xdotool` and `xrandr`: with an ID it pins that window, without one the
 focused window; it clamps to the monitor work area, preserves the relative
 position inside the monitor, and exits 0 as a silent no-op on Wayland or when
-the tools are missing.
+the tools are missing. For example, click a window to choose it, then move it to
+the monitor the pointer is on 3 seconds later:
+
+```bash
+id=$(xdotool selectwindow); sleep 3
+~/.local/bin/pin-window-to-active-monitor.sh "$id"
+```
+
+To move windows this way with a key press, add the command as a custom shortcut in
+GNOME Settings under **Keyboard**.
 
 ## Environment variables
 
@@ -104,12 +121,15 @@ does not save them:
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `TARGET_USER` | current user | Desktop account to install for |
+| `TARGET_USER` | current user | Desktop account to install for. With `sudo`, the account that ran `sudo` is used instead |
+| `ISC_CONFIG_NAME` | `default.json` | Selection file in `installation_configs/`; same as `--config` |
+| `ISC_LOG_DIR` | `.log/` in the checkout | Folder for the shared installer log, `installer_components.log` |
+| `ISC_LOG_LEVEL` | `debug` | Least important message to log: `verbose`, `debug`, `info`, `warn` or `error` |
+| `XDG_STATE_HOME` | `~/.local/state` | Records of installed components go to `isc/receipts/` below this folder |
 | `TARGET_HOME_OVERRIDE` | that user's home directory | Home directory to install into |
-| `ISC_COMPONENT_LIB_DIR` / `ISC_FUNCTIONS_DIR` | bundled copy | Installer framework checkout, for development |
+| `ISC_COMPONENT_LIB_DIR` / `ISC_FUNCTIONS_DIR` | bundled copy | Another copy of the installer support files, for development |
 
-`AMP_POLICY_JS`, `AMP_SETTINGS` and `AMP_EFFECTS` are used only by the tests. The
-extension has no GSettings keys or preferences window.
+The extension has no stored settings or preferences window.
 
 ## GNOME multi-monitor window placement FAQ
 
@@ -136,6 +156,14 @@ Run `bash install.sh --uninstall active_monitor_placement` to disable and remove
 ### Why does a window still open on another monitor?
 
 The app may have a monitor rule in `~/.config/app-rules/user-rules.json`, or be one of the built-in exclusions listed in [How placement works](#how-placement-works). If no window follows the pointer, load the extension again as described in [Quick start](#quick-start).
+
+### Why is the extension enabled but not running?
+
+GNOME may have all user extensions turned off, which this installer does not change. Run `gnome-extensions info active-monitor-placement@local` to see its state, and `gsettings set org.gnome.shell disable-user-extensions false` to allow user extensions.
+
+### Do I need the related projects?
+
+No, both are optional. [Linux Workspaces Setup](https://github.com/mikaeltorni/linux_workspaces_setup) adds the per-app monitor rules this extension respects. [Linux Monitor & Window Hotkeys](https://github.com/mikaeltorni/linux_monitor_window_hotkeys) adds shortcuts for moving windows you already have open.
 
 ## Verify
 
