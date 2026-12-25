@@ -10,5 +10,6 @@ DISPLAY_VAL="${DISPLAY:-:0}"
 source "$SCRIPT_DIR/.installer-support/bootstrap.sh"
 isc_load_helpers
 isc_activate_components
+source "$SCRIPT_DIR/installer/rust_build.sh"
 source "$SCRIPT_DIR/installer/components.sh"
 component_main "$@"

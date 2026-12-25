@@ -1,0 +1,23 @@
+[package]
+name = "active-monitor-placement"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Move a window to the monitor under the pointer"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "pin-window-to-active-monitor"
+path = "src/main.rs"
+
+[[bin]]
+name = "enabled-extensions-append"
+path = "src/bin/enabled_extensions_append.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -25,6 +25,7 @@ want new windows to open on the display under the pointer.
 - **Tested on:** Ubuntu 24.04.5 LTS (x86_64) with GNOME Shell 46 on X11, the workstation VM used for verification.
 - **Declared support:** GNOME Shell 45–50 (extension `metadata.json`).
 - **Installer tools:** Bash, Python 3 and the GNOME settings tools. No root access, account or API key is needed.
+- **Build tools:** the installer builds a small Rust command. It uses your Cargo 1.75 or newer. If Cargo is missing, it downloads a checksum-verified Rust toolchain into `~/.cargo` and `~/.rustup` (about 800 MB, x86_64 and ARM64, needs `curl` or `wget`). A C compiler is not required.
 - **Optional:** `xdotool` and `xrandr` for the X11 window-moving command. It does nothing on Wayland.
 
 ## Quick start
@@ -75,8 +76,9 @@ The installer changes only these things, all in your own account, so it needs no
 - The extension in `~/.local/share/gnome-shell/extensions/active-monitor-placement@local/`.
 - The command `~/.local/bin/pin-window-to-active-monitor.sh`.
 - GNOME's list of enabled extensions.
+- The Rust toolchain described in [Requirements](#requirements), only if you have no Cargo.
 
-Uninstalling reverses all three. It does not delete the cloned folder.
+Uninstalling reverses the first three. It keeps the Rust toolchain and the cloned folder.
 
 Use `--config NAME` with a selection file you have saved in `installation_configs/`.
 The component has no nested configuration screen. The shared installer also
@@ -116,12 +118,13 @@ GNOME Settings under **Keyboard**.
 
 ## Environment variables
 
-There is nothing you need to set. The installer reads these optional variables and
-does not save them:
+There is nothing you need to set. `AMP_DEBUG` is for the window-moving command. The
+installer reads the other optional variables and does not save them:
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `TARGET_USER` | current user | Desktop account to install for. With `sudo`, the account that ran `sudo` is used instead |
+| `AMP_DEBUG` | off | Set to `1` when running the window-moving command to print each step it takes |
 | `ISC_CONFIG_NAME` | `default.json` | Selection file in `installation_configs/`; same as `--config` |
 | `ISC_LOG_DIR` | `.log/` in the checkout | Folder for the shared installer log, `installer_components.log` |
 | `ISC_LOG_LEVEL` | `debug` | Least important message to log: `verbose`, `debug`, `info`, `warn` or `error` |
@@ -168,7 +171,9 @@ No, both are optional. [Linux Workspaces Setup](https://github.com/mikaeltorni/l
 ## Verify
 
 Run `bash tests/test_standalone.sh` and `python3 tests/test_menu_cancel.py` to
-check setup and cancellation with an isolated home. Run the placement-policy
+check setup and cancellation with an isolated home. The setup test needs Cargo.
+Run `cargo test` and, after `cargo build --release`, `python3 tests/test_pin_window.py`
+to check the Rust commands. Run the placement-policy
 tests with Node.js.
 
 ```bash
