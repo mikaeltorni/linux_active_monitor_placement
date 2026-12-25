@@ -58,6 +58,8 @@ pointer_x="$X"
 pointer_y="$Y"
 
 # Get the window's current geometry.
+# Clear the pointer values first: a closed window prints nothing.
+unset X Y
 eval "$(xdotool getwindowgeometry --shell "$wid" 2>/dev/null)"
 if [ -z "${X:-}" ] || [ -z "${Y:-}" ]; then
   printf 'pin-window-to-active-monitor: could not get window geometry for %s.\n' "$wid" >&2
