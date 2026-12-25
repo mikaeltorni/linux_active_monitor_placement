@@ -5,7 +5,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_COMMAND = ROOT / "scripts/pin-window-to-active-monitor.sh"
+DEFAULT_COMMAND = ROOT / "target/release/pin-window-to-active-monitor"
 COMMAND = os.environ.get("AMP_PIN_COMMAND", str(DEFAULT_COMMAND))
 PREFIX = "pin-window-to-active-monitor: "
 MONITORS = """Monitors: 3
@@ -49,8 +49,6 @@ def run_case(pointer, window, *, args=("77",), active="", monitors=MONITORS, too
         home = Path(directory)
         programs = home / "bin"
         programs.mkdir()
-        for name in ("grep",):
-            (programs / name).symlink_to(f"/usr/bin/{name}")
         for name, source in (("xdotool", XDOTOOL), ("xrandr", XRANDR)):
             if name in tools:
                 (programs / name).write_text(source)
@@ -61,10 +59,7 @@ def run_case(pointer, window, *, args=("77",), active="", monitors=MONITORS, too
             "FAKE_POINTER": pointer, "FAKE_WINDOW": window,
             "FAKE_MONITORS": monitors, "FAKE_MOVES": str(moves),
         }
-        command = [COMMAND, *args]
-        if COMMAND.endswith(".sh") and Path(COMMAND).read_bytes()[:2] == b"#!":
-            command.insert(0, "/usr/bin/bash")
-        done = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
+        done = subprocess.run([COMMAND, *args], env=env, capture_output=True, text=True, timeout=10)
         result = (done.returncode, done.stdout, done.stderr.removeprefix(PREFIX).strip(),
                   moves.read_text().strip() if moves.exists() else "")
     print(result)

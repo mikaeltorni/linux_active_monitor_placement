@@ -8,24 +8,26 @@ ISC_COMPONENTS=("active_monitor_placement|Place new windows on the active monito
 # Parameters: none. Returns: zero on success, nonzero on failure.
 amp_install() {
   printf 'parameters=none\n' >&2
-  local destination="$TARGET_HOME/.local/share/gnome-shell/extensions/active-monitor-placement@local" file enabled updated
+  local work status=0
+  work="$(run_as_target mktemp -d)" || { printf '1\n' >&2; return 1; }
+  amp_build_helpers "$work" && amp_deploy "$work" || status=1
+  run_as_target rm -rf "$work"
+  printf '%s\n' "$status" >&2
+  return "$status"
+}
+
+# Copy the built helper and extension, then enable the extension.
+# Parameters: $1 - directory with the built helpers. Returns: zero on success, nonzero on failure.
+amp_deploy() {
+  printf 'work=%s\n' "$1" >&2
+  local work="$1" destination="$TARGET_HOME/.local/share/gnome-shell/extensions/active-monitor-placement@local" file enabled updated
   run_as_target install -d -m 0755 "$destination" "$TARGET_HOME/.local/bin" || { printf "1\n" >&2; return 1; }
   for file in extension.js metadata.json placementPolicy.js; do
     run_as_target install -m 0644 "$SCRIPT_DIR/extension/$file" "$destination/$file" || { printf "1\n" >&2; return 1; }
   done
-  run_as_target install -m 0755 "$SCRIPT_DIR/scripts/pin-window-to-active-monitor.sh" "$TARGET_HOME/.local/bin/pin-window-to-active-monitor.sh" || { printf "1\n" >&2; return 1; }
+  run_as_target install -m 0755 "$work/pin-window-to-active-monitor" "$TARGET_HOME/.local/bin/pin-window-to-active-monitor.sh" || { printf "1\n" >&2; return 1; }
   enabled="$(run_as_target gsettings get org.gnome.shell enabled-extensions)" || { printf "1\n" >&2; return 1; }
-  updated="$(python3 - "$enabled" <<'PY'
-import ast
-import json
-import sys
-items = ast.literal_eval(sys.argv[1].removeprefix('@as '))
-name = 'active-monitor-placement@local'
-if name not in items:
-    items.append(name)
-print(json.dumps(items))
-PY
-)" || { printf "1\n" >&2; return 1; }
+  updated="$(run_as_target "$work/enabled-extensions-append" "$enabled" active-monitor-placement@local)" || { printf "1\n" >&2; return 1; }
   run_as_target gsettings set org.gnome.shell enabled-extensions "$updated" || { printf "1\n" >&2; return 1; }
   printf '0\n' >&2
   return 0
