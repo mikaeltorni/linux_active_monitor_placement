@@ -94,7 +94,7 @@ On `window-created`, the extension re-checks the new window at fixed delays
 (150, 400, 900, 1600 ms) and moves it to the monitor under the pointer once
 the placement settles. Skip-taskbar (utility) windows are never moved, and
 apps with an explicit monitor pin in `~/.config/app-rules/user-rules.json`
-(owned by `linux_workspaces_setup`; built-in exclusions include SmartGit,
+(owned by `linux_workspaces_setup`; built-in exclusions include
 GitKraken, MonkeyType, and Chrome PWAs) keep their pinned monitor. The
 extension has **no gsettings schema of its own** — there are no extension
 keys to configure, and it registers **no keyboard shortcuts**; the only
