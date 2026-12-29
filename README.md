@@ -45,8 +45,7 @@ bash install.sh --select active_monitor_placement
 bash install.sh --detect
 ```
 
-Then load the extension: on X11 press `Alt+F2`, type `r` and press Enter; on Wayland,
-log out and back in. Open a new window to see it appear on the pointer's monitor.
+Log out and back in to load the extension. Open a new window to see it appear on the pointer's monitor.
 
 To update later, run
 `git pull && bash install.sh --reconfigure active_monitor_placement` and load the
